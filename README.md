@@ -1,29 +1,34 @@
-# appkit
-
 ![appkit](docs/content/assets/appkit-wordmark.svg)
 
-A composable Go toolkit for HTTP applications: configuration, authentication, sessions, logging, encryption, and serving.
+A composable Go toolkit for building HTTP applications without imposing an application framework.
 
-Full guides and runnable examples live in the [documentation site](https://containeroo.github.io/appkit/).
+## Features
 
-## Install
+- Reusable CLI flags and environment-based configuration
+- Local, OIDC, and trusted proxy authentication
+- Session management and authorization middleware
+- External identity provisioning and group matching
+- Structured logging and observability
+- Secret encryption
+- HTTP servers with separate application and management listeners
+- Embedded single-page application serving
+
+## Installation
 
 ```sh
 go get github.com/containeroo/appkit
 ```
 
-### Browser authentication and first-run setup
+## Getting started
 
-Pass resolved settings to `auth/browser.Policy`. The browser authenticator checks
-the stored session method, the current OIDC issuer and optional local recovery.
-Supply a primary request authenticator for proxy or explicitly anonymous access.
-Only a missing or inapplicable session permits fallback. Storage errors propagate.
+- [Documentation](https://containeroo.github.io/appkit/)
+- [Quickstart guide](https://containeroo.github.io/appkit/guides/quickstart/)
+- [Runnable examples](examples/)
+- [Go package reference](https://pkg.go.dev/github.com/containeroo/appkit)
 
-Use `auth/provisioning.Accounts` to map a verified issuer and subject to an enabled
-local user. Its access policy controls registration and the administrator requirement.
-The store is responsible for atomic identity linking and returning current privileges.
+AppKit provides reusable building blocks while leaving application architecture,
+persistence, user management, and authorization policies under your control.
 
-Use `auth/local.Setup` for the first administrator. It accepts a credential validator,
-an optional bootstrap-token digest and an atomic create callback. The callback must
-reject repeated setup and persist any initial external link in the same transaction.
-Issue a session after successful setup if the deployment permits local sign-in.
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).
