@@ -96,3 +96,93 @@ func TestFirstGroups(t *testing.T) {
 		}
 	})
 }
+
+func TestAuthenticateErrors(t *testing.T) {
+	t.Parallel()
+
+	t.Run("untrusted peer is rejected before identity resolution", func(t *testing.T) {
+		t.Parallel()
+
+		calls := 0
+		provider := Authenticator[string]{
+			Issuer:          "proxy",
+			UsernameHeaders: []string{"X-User"},
+			Trust: func(*http.Request) bool {
+				calls++
+				return false
+			},
+			Resolve: func(context.Context, auth.ExternalIdentity) (string, error) {
+				t.Fatal("resolver called for untrusted peer")
+				return "", nil
+			},
+		}
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.Header.Set("X-User", "spoofed")
+
+		_, err := provider.Authenticate(request)
+
+		if !errors.Is(err, ErrUntrustedProxy) || !errors.Is(err, auth.ErrUnauthenticated) || errors.Is(err, ErrMissingIdentity) {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if calls != 1 {
+			t.Fatalf("trust checked %d times", calls)
+		}
+	})
+
+	t.Run("trusted peer without identity returns specific error", func(t *testing.T) {
+		t.Parallel()
+
+		provider := Authenticator[string]{
+			Issuer:          "proxy",
+			UsernameHeaders: []string{"X-User"},
+			EmailHeaders:    []string{"X-Email"},
+			Trust:           func(*http.Request) bool { return true },
+			Resolve: func(context.Context, auth.ExternalIdentity) (string, error) {
+				t.Fatal("resolver called without identity")
+				return "", nil
+			},
+		}
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.Header.Set("X-User", " ")
+		request.Header.Set("X-Email", " ")
+
+		_, err := provider.Authenticate(request)
+
+		if !errors.Is(err, ErrMissingIdentity) || !errors.Is(err, auth.ErrUnauthenticated) || errors.Is(err, ErrUntrustedProxy) {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	})
+
+	t.Run("resolver errors are not reclassified", func(t *testing.T) {
+		t.Parallel()
+
+		failure := errors.New("database unavailable")
+		provider := Authenticator[string]{
+			Issuer:          "proxy",
+			UsernameHeaders: []string{"X-User"},
+			Trust:           func(*http.Request) bool { return true },
+			Resolve: func(context.Context, auth.ExternalIdentity) (string, error) {
+				return "", failure
+			},
+		}
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.Header.Set("X-User", "operator")
+
+		_, err := provider.Authenticate(request)
+
+		if err != failure || errors.Is(err, auth.ErrUnauthenticated) {
+			t.Fatalf("unexpected resolver error: %v", err)
+		}
+	})
+
+	t.Run("configuration errors are not credential rejections", func(t *testing.T) {
+		t.Parallel()
+
+		provider := Authenticator[string]{}
+		_, err := provider.Authenticate(httptest.NewRequest(http.MethodGet, "/", nil))
+
+		if err == nil || errors.Is(err, auth.ErrUnauthenticated) {
+			t.Fatalf("unexpected configuration error: %v", err)
+		}
+	})
+}

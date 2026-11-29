@@ -5,10 +5,18 @@ package proxy
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/containeroo/appkit/auth"
+)
+
+var (
+	// ErrUntrustedProxy indicates that the immediate peer failed the trust check.
+	ErrUntrustedProxy = fmt.Errorf("untrusted proxy: %w", auth.ErrUnauthenticated)
+	// ErrMissingIdentity indicates that no configured username or email header supplied an identity.
+	ErrMissingIdentity = fmt.Errorf("missing proxy identity: %w", auth.ErrUnauthenticated)
 )
 
 // TrustFunc returns true only when a request came through a verified ingress.
@@ -54,7 +62,7 @@ func (a Authenticator[User]) Authenticate(r *http.Request) (User, error) {
 		return zero, err
 	}
 	if !a.Trust(r) {
-		return zero, auth.ErrUnauthenticated
+		return zero, ErrUntrustedProxy
 	}
 	username := firstHeader(r, a.UsernameHeaders)
 	email := firstHeader(r, a.EmailHeaders)
@@ -62,7 +70,7 @@ func (a Authenticator[User]) Authenticate(r *http.Request) (User, error) {
 		username = email
 	}
 	if username == "" {
-		return zero, auth.ErrUnauthenticated
+		return zero, ErrMissingIdentity
 	}
 	identity := auth.ExternalIdentity{
 		Issuer: a.Issuer, Subject: username, Username: username,
