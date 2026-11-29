@@ -62,8 +62,8 @@ The other groups also have individual registration functions:
 - Logging: `RegisterLogFormat`, `RegisterDebug`, and `RegisterAccessLog`. Call the format finalizer after parsing.
 - Observability: `RegisterDisableMetrics` and `RegisterPerformanceDiagnostics`.
 - OpenTelemetry: `RegisterOTelServiceName`, `RegisterOTelEndpoint`, and `RegisterOTelInsecure`. The insecure flag requires the endpoint flag.
-- Proxy: `RegisterTrustedProxyCIDRs`, `RegisterTrustedUsernameHeaders`, `RegisterTrustedEmailHeaders`, `RegisterTrustedDisplayNameHeaders`, `RegisterTrustedGroupHeaders`, and `RegisterTrustedAdminGroup`.
-- OIDC: `RegisterOIDCIssuer`, `RegisterOIDCClientID`, `RegisterOIDCClientSecret`, `RegisterOIDCSessionSecret`, `RegisterOIDCGroupClaim`, and `RegisterOIDCAdminGroup`.
+- Proxy: `RegisterTrustedProxyCIDRs`, `RegisterTrustedUsernameHeaders`, `RegisterTrustedEmailHeaders`, `RegisterTrustedDisplayNameHeaders`, and `RegisterTrustedGroupHeaders`.
+- OIDC: `RegisterOIDCIssuer`, `RegisterOIDCClientID`, `RegisterOIDCClientSecret`, `RegisterOIDCSessionSecret`, and `RegisterOIDCGroupClaim`.
 
 Group helpers remain available; don't register the same flag both individually and through a group.
 
@@ -95,3 +95,5 @@ running the new version; AppKit intentionally does not own application SQL.
 
 Trusted-proxy **header configuration** (including `--trusted-proxy-cidrs`)
 remains supported; only the authentication mode alias was removed.
+
+Administrator group configuration belongs to the application. The former `RegisterTrustedAdminGroup`, `RegisterOIDCAdminGroup`, and `AdminGroup` fields have been removed; register your own authorization policy flags instead.

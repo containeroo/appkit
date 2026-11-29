@@ -17,7 +17,7 @@ type Config struct {
 	EmailHeaders []string
 	// DisplayNameHeaders are checked in order for an optional display name.
 	DisplayNameHeaders []string
-	// GroupHeaders are checked in order for optional group membership.
+	// GroupHeaders select the first nonblank header name and combine its repeated values.
 	GroupHeaders []string
 }
 

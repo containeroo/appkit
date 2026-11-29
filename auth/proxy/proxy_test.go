@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/containeroo/appkit/auth"
@@ -25,7 +26,8 @@ func TestProxyTrustBoundary(t *testing.T) {
 	}
 	request := httptest.NewRequest("GET", "/", nil)
 	request.Header.Set("X-Forwarded-User", "alice")
-	request.Header.Set("X-Forwarded-Groups", "staff, operations")
+	request.Header.Set("X-Forwarded-Groups", "staff")
+	request.Header.Add("X-Forwarded-Groups", "operations")
 	if _, err := provider.Authenticate(request); !errors.Is(err, auth.ErrUnauthenticated) {
 		t.Fatalf("untrusted request accepted: %v", err)
 	}
@@ -40,4 +42,57 @@ func TestProxyRequiresExplicitTrust(t *testing.T) {
 	if err := provider.Validate(); err == nil {
 		t.Fatal("missing trust boundary accepted")
 	}
+}
+
+func TestFirstGroups(t *testing.T) {
+	t.Parallel()
+
+	t.Run("combines repeated values of the selected header", func(t *testing.T) {
+		t.Parallel()
+
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.Header.Add("X-Groups", " staff, operators, ")
+		request.Header.Add("X-Groups", "admins")
+		request.Header.Add("X-Fallback-Groups", "unrelated")
+
+		got := firstGroups(request, []string{"X-Groups", "X-Fallback-Groups"})
+		if !slices.Equal(got, []string{"staff", "operators", "admins"}) {
+			t.Fatalf("unexpected groups: %q", got)
+		}
+	})
+
+	t.Run("uses the next name when earlier values are blank", func(t *testing.T) {
+		t.Parallel()
+
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.Header.Add("X-Groups", " ")
+		request.Header.Add("X-Fallback-Groups", "admins")
+
+		if got := firstGroups(request, []string{"X-Groups", "X-Fallback-Groups"}); !slices.Equal(got, []string{"admins"}) {
+			t.Fatalf("unexpected groups: %q", got)
+		}
+	})
+
+	t.Run("does not fall back when the selected header contains only separators", func(t *testing.T) {
+		t.Parallel()
+
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.Header.Set("X-Groups", ", ,")
+		request.Header.Set("X-Fallback-Groups", "admins")
+
+		if got := firstGroups(request, []string{"X-Groups", "X-Fallback-Groups"}); len(got) != 0 {
+			t.Fatalf("unexpected groups: %q", got)
+		}
+	})
+
+	t.Run("does not read unconfigured headers", func(t *testing.T) {
+		t.Parallel()
+
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.Header.Set("X-Groups", "admins")
+
+		if got := firstGroups(request, nil); len(got) != 0 {
+			t.Fatalf("unexpected groups: %q", got)
+		}
+	})
 }

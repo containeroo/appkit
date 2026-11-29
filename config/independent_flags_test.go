@@ -33,13 +33,11 @@ func TestIndependentFlags(t *testing.T) {
 		{"trusted-email-headers", func(f *tinyflags.FlagSet) { RegisterTrustedEmailHeaders(f, new(Proxy)) }},
 		{"trusted-display-name-headers", func(f *tinyflags.FlagSet) { RegisterTrustedDisplayNameHeaders(f, new(Proxy)) }},
 		{"trusted-group-headers", func(f *tinyflags.FlagSet) { RegisterTrustedGroupHeaders(f, new(Proxy)) }},
-		{"trusted-admin-group", func(f *tinyflags.FlagSet) { RegisterTrustedAdminGroup(f, new(Proxy)) }},
 		{"oidc-issuer", func(f *tinyflags.FlagSet) { RegisterOIDCIssuer(f, new(OIDC)) }},
 		{"oidc-client-id", func(f *tinyflags.FlagSet) { RegisterOIDCClientID(f, new(OIDC)) }},
 		{"oidc-client-secret", func(f *tinyflags.FlagSet) { RegisterOIDCClientSecret(f, new(OIDC)) }},
 		{"oidc-session-secret", func(f *tinyflags.FlagSet) { RegisterOIDCSessionSecret(f, new(OIDC)) }},
 		{"oidc-group-claim", func(f *tinyflags.FlagSet) { RegisterOIDCGroupClaim(f, new(OIDC)) }},
-		{"oidc-admin-group", func(f *tinyflags.FlagSet) { RegisterOIDCAdminGroup(f, new(OIDC)) }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

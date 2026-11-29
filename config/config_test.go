@@ -119,3 +119,23 @@ func TestProxyDeploymentOverridesRetainExplicitPresence(t *testing.T) {
 		t.Fatalf("default username headers incorrectly overridden: %#v", layer)
 	}
 }
+
+func TestIdentityFlagsExcludeAuthorization(t *testing.T) {
+	t.Parallel()
+
+	flags := NewFlagSet("example", "EXAMPLE", "test")
+	RegisterProxy(flags, new(Proxy))
+	RegisterOIDC(flags, new(OIDC))
+
+	err := flags.Parse([]string{"--help"})
+	if err == nil {
+		t.Fatal("expected help output")
+	}
+	help := err.Error()
+	if strings.Contains(help, "--trusted-admin-group") || strings.Contains(help, "--oidc-admin-group") {
+		t.Fatal("application authorization flags are still registered")
+	}
+	if !strings.Contains(help, "--trusted-group-headers") || !strings.Contains(help, "--oidc-group-claim") {
+		t.Fatal("identity group extraction flags are missing")
+	}
+}

@@ -30,7 +30,7 @@ type Authenticator[User any] struct {
 	EmailHeaders []string
 	// DisplayNameHeaders are optional human-readable name headers.
 	DisplayNameHeaders []string
-	// GroupHeaders contain optional comma-separated group names.
+	// GroupHeaders are tried in priority order; repeated values of the selected header are combined.
 	GroupHeaders []string
 	// Issuer is a stable deployment-specific namespace for asserted users.
 	Issuer string
@@ -67,7 +67,7 @@ func (a Authenticator[User]) Authenticate(r *http.Request) (User, error) {
 	identity := auth.ExternalIdentity{
 		Issuer: a.Issuer, Subject: username, Username: username,
 		Email: email, DisplayName: firstHeader(r, a.DisplayNameHeaders),
-		Groups: groups(firstHeader(r, a.GroupHeaders)),
+		Groups: firstGroups(r, a.GroupHeaders),
 	}
 	return a.Resolve(r.Context(), identity)
 }
@@ -82,13 +82,27 @@ func firstHeader(request *http.Request, headers []string) string {
 	return ""
 }
 
-// groups parses comma-separated proxy-provided group memberships.
-func groups(value string) []string {
-	var result []string
-	for _, group := range strings.Split(value, ",") {
-		if name := strings.TrimSpace(group); name != "" {
-			result = append(result, name)
+// firstGroups parses all values of the first header with a nonblank value.
+// Lower-priority header names are never merged with the selected header.
+func firstGroups(request *http.Request, headers []string) []string {
+	for _, name := range headers {
+		var result []string
+		present := false
+		for _, value := range request.Header.Values(name) {
+			if strings.TrimSpace(value) == "" {
+				continue
+			}
+			present = true
+			for group := range strings.SplitSeq(value, ",") {
+				if group = strings.TrimSpace(group); group != "" {
+					result = append(result, group)
+				}
+			}
+		}
+		if present {
+			return result
 		}
 	}
-	return result
+
+	return nil
 }

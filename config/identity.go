@@ -17,8 +17,6 @@ type Proxy struct {
 	DisplayNameHeaders []string
 	// GroupHeaders are the group membership header names.
 	GroupHeaders []string
-	// AdminGroup is an optional application-specific group mapping input.
-	AdminGroup string
 }
 
 // OIDC holds deployment-managed OIDC secrets and optional runtime overrides.
@@ -33,8 +31,6 @@ type OIDC struct {
 	SessionSecret string
 	// GroupClaim is the optional external groups claim.
 	GroupClaim string
-	// AdminGroup is an optional external administrator group mapping input.
-	AdminGroup string
 }
 
 // RegisterProxy registers trusted-proxy identity header overrides.
@@ -44,7 +40,6 @@ func RegisterProxy(tf *tinyflags.FlagSet, cfg *Proxy) {
 	RegisterTrustedEmailHeaders(tf, cfg)
 	RegisterTrustedDisplayNameHeaders(tf, cfg)
 	RegisterTrustedGroupHeaders(tf, cfg)
-	RegisterTrustedAdminGroup(tf, cfg)
 }
 
 // RegisterTrustedProxyCIDRs registers trusted proxy CIDRs.
@@ -103,14 +98,6 @@ func RegisterTrustedGroupHeaders(tf *tinyflags.FlagSet, cfg *Proxy) {
 		Value()
 }
 
-// RegisterTrustedAdminGroup registers trusted administrator group.
-func RegisterTrustedAdminGroup(tf *tinyflags.FlagSet, cfg *Proxy) {
-	tf.StringVar(&cfg.AdminGroup, "trusted-admin-group", "", "External group granting administration access").
-		Placeholder("GROUP").
-		Section(SectionProxy).
-		Value()
-}
-
 // DeploymentOverrides returns explicitly selected flag or environment settings.
 // Values omitted from overrides are inherited from persisted settings and appkit defaults.
 // A present key with an empty list intentionally clears that header list.
@@ -148,7 +135,6 @@ func RegisterOIDC(tf *tinyflags.FlagSet, cfg *OIDC) {
 	RegisterOIDCClientSecret(tf, cfg)
 	RegisterOIDCSessionSecret(tf, cfg)
 	RegisterOIDCGroupClaim(tf, cfg)
-	RegisterOIDCAdminGroup(tf, cfg)
 }
 
 // RegisterOIDCIssuer registers the OIDC issuer flag.
@@ -187,13 +173,6 @@ func RegisterOIDCSessionSecret(tf *tinyflags.FlagSet, cfg *OIDC) {
 // RegisterOIDCGroupClaim registers the OIDC group claim flag.
 func RegisterOIDCGroupClaim(tf *tinyflags.FlagSet, cfg *OIDC) {
 	tf.StringVar(&cfg.GroupClaim, "oidc-group-claim", "groups", "External group-membership claim name").
-		Section(SectionOIDC).
-		Value()
-}
-
-// RegisterOIDCAdminGroup registers the OIDC administrator group flag.
-func RegisterOIDCAdminGroup(tf *tinyflags.FlagSet, cfg *OIDC) {
-	tf.StringVar(&cfg.AdminGroup, "oidc-admin-group", "", "External group granting administration access").
 		Section(SectionOIDC).
 		Value()
 }

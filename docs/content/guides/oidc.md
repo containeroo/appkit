@@ -19,3 +19,7 @@ if err != nil {
 ```
 
 Use HTTPS for the callback in deployed environments. HTTP callbacks are accepted only for `localhost`, `127.0.0.1`, and `::1` development targets. The requested post-login destination is restricted to a local path.
+
+Set `GroupClaim` to the ID-token claim containing group memberships if your application needs them. Appkit does not decide which groups grant application access.
+
+Import `github.com/containeroo/appkit/auth/groups` and use `groups.Contains(identity.Groups, "admins")`, `groups.ContainsAny(identity.Groups, "admins", "operators")`, or `groups.ContainsAll(identity.Groups, "admins", "operators")` in your application authorization policy. Group matching is exact and case-sensitive; empty requirements never match.
