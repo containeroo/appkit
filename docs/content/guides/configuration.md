@@ -4,20 +4,21 @@ The `config` package registers reusable deployment flags with `tinyflags`; it de
 
 ## Available groups
 
-| Group | Purpose |
-| --- | --- |
-| `RegisterServer` | Application and management listener addresses plus an optional route prefix. |
-| `RegisterLogging` | Text or JSON structured logging and debug level. |
-| `RegisterLogFormat` | Only the shared text/JSON format flag for CLI commands without server diagnostics. |
-| `RegisterAuthentication` | Canonical `none`, `local`, `oidc`, and `proxy` modes, recovery login, encryption key, and optional session lifetime overrides. |
-| `RegisterProxy` | Trusted-proxy CIDRs and identity-header overrides. |
-| `RegisterOIDC` | Provider credentials and callback deployment settings. |
-| `RegisterPostgres` | Optional PostgreSQL connection settings. |
-| `RegisterObservability` / `RegisterOpenTelemetry` | Metrics, diagnostics, and OTLP exporter settings. |
+| Group                                             | Purpose                                                                                                                                 |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `RegisterServer`                                  | Application and management listener addresses plus an optional route prefix.                                                            |
+| `RegisterLogging`                                 | Text or JSON structured logging and debug level.                                                                                        |
+| `RegisterLogFormat`                               | Only the shared text/JSON format flag for CLI commands without server diagnostics.                                                      |
+| `RegisterAuthentication`                          | Deployment-owned mode (default `local`), registration (default `false`), recovery login, encryption key, and optional session lifetime. |
+| `RegisterAuthenticationOverrides`                 | Optional mode and registration overrides for persisted policy, plus the same recovery, key and session flags.                           |
+| `RegisterProxy`                                   | Trusted-proxy CIDRs and identity-header overrides.                                                                                      |
+| `RegisterOIDC`                                    | Provider credentials and callback deployment settings.                                                                                  |
+| `RegisterPostgres`                                | Optional PostgreSQL connection settings.                                                                                                |
+| `RegisterObservability` / `RegisterOpenTelemetry` | Metrics, diagnostics, and OTLP exporter settings.                                                                                       |
 
 ## Parse, then finalize
 
-Some groups need a finalizer because an application must distinguish an absent value from an explicit false or empty override. Capture and invoke that finalizer only after parsing.
+Applications with deployment-owned authentication use regular values. The mode finalizer assigns the parsed enum value; registration is bound directly to a boolean.
 
 ```go
 var authentication config.Authentication
@@ -31,29 +32,50 @@ if err := flags.Parse(os.Args[1:]); err != nil {
 	return err
 }
 finishAuthentication()
+
+// authentication.Mode defaults to auth.ModeLocal.
+// authentication.AllowUserRegistration defaults to false.
 ```
 
-For example, `ModeOverride == nil` means deployment did not select a mode; a non-nil value means it did. The same distinction applies to `AllowRegistrationOverride`, including an explicit `false`.
+Applications with persisted authentication settings use the override variant instead:
 
-Applications can register only the authentication flags they use. The mode and
-registration overrides each return a finalizer; the other flags do not.
+```go
+var authentication config.AuthenticationOverrides
+finishAuthentication := config.RegisterAuthenticationOverrides(
+	flags,
+	&authentication,
+	config.AuthenticationOptions{},
+)
+
+if err := flags.Parse(os.Args[1:]); err != nil {
+	return err
+}
+finishAuthentication()
+```
+
+`ModeOverride == nil` means deployment did not select a mode; a non-nil value means it did. Likewise, `AllowRegistrationOverride` preserves the distinction between an omitted flag and an explicit `false`. Both variants use the same flag names and environment variables. Register only one variant per flag set.
+
+Applications can also register only the authentication flags they use:
 
 ```go
 var authentication config.Authentication
-finishMode := config.RegisterAuthMode(flags, &authentication)
-finishRegistration := config.RegisterUserRegistration(flags, &authentication)
-config.RegisterLocalLogin(flags, &authentication)
-// Optionally: config.RegisterEncryptionKey(flags, &authentication)
-// Optionally: config.RegisterSessionLifetime(flags, &authentication, 12*time.Hour)
+finishMode := config.RegisterAuthMode(flags, &authentication.Mode, auth.ModeLocal)
+config.RegisterUserRegistration(flags, &authentication.AllowUserRegistration)
+config.RegisterLocalLogin(flags, &authentication.LocalLogin)
+// Optionally: config.RegisterEncryptionKey(flags, &authentication.EncryptionKey)
+// Optionally: config.RegisterSessionLifetime(flags, &authentication.SessionLifetime, 12*time.Hour)
 
 if err := flags.Parse(os.Args[1:]); err != nil {
 	return err
 }
 finishMode()
-finishRegistration()
 ```
 
-`RegisterAuthentication` remains available for applications using the full group.
+For persisted policy, use `RegisterAuthModeOverride(flags, &authentication.ModeOverride)` and `RegisterUserRegistrationOverride(flags, &authentication.AllowRegistrationOverride)` with `config.AuthenticationOverrides`; invoke both finalizers after parsing. The other helpers accept ordinary field pointers and work with either struct.
+
+### Migrating from the override-only API
+
+Existing consumers of the previous `Authentication` type and `RegisterAuthentication` override behavior must switch to `AuthenticationOverrides` and `RegisterAuthenticationOverrides` to retain their existing semantics. The individual override helpers now include `Override` in their names. Local login, encryption and session-lifetime helpers now accept pointers to their respective fields instead of the whole struct.
 
 The other groups also have individual registration functions:
 

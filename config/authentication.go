@@ -9,13 +9,27 @@ import (
 	"github.com/containeroo/tinyflags"
 )
 
-// Authentication holds deployment-level recovery flags, not persisted auth policy.
+// Authentication holds deployment-managed authentication settings.
 type Authentication struct {
-	// ModeOverride overrides database-managed auth policy only when non-nil.
+	// Mode selects the primary authentication method.
+	Mode auth.Mode
+	// AllowUserRegistration enables automatic registration of external identities.
+	AllowUserRegistration bool
+	// LocalLogin allows local recovery login alongside the selected mode.
+	LocalLogin bool
+	// EncryptionKey is a deployment key for application secrets.
+	EncryptionKey string
+	// SessionLifetime is the optional session duration selected by the application.
+	SessionLifetime time.Duration
+}
+
+// AuthenticationOverrides holds deployment overrides for database-managed authentication policy.
+type AuthenticationOverrides struct {
+	// ModeOverride overrides persisted authentication mode only when non-nil.
 	ModeOverride *auth.Mode
-	// AllowRegistrationOverride overrides registration policy only when non-nil.
+	// AllowRegistrationOverride overrides persisted registration policy only when non-nil.
 	AllowRegistrationOverride *bool
-	// LocalLogin allows an application-managed recovery login alongside its selected mode.
+	// LocalLogin allows local recovery login alongside the selected mode.
 	LocalLogin bool
 	// EncryptionKey is a deployment key for application secrets.
 	EncryptionKey string
@@ -31,17 +45,28 @@ type AuthenticationOptions struct {
 	DefaultSessionLifetime time.Duration
 }
 
-// RegisterAuthentication registers common authentication override flags.
-// Call the returned finalizer after parsing flags to preserve the distinction
-// between an absent override and an explicit false value. It does not select an
-// application's persisted authentication policy.
+// RegisterAuthentication registers deployment-managed authentication flags with local mode and registration disabled by default.
+// Call the returned finalizer after parsing to assign the selected mode.
 func RegisterAuthentication(tf *tinyflags.FlagSet, cfg *Authentication, opts AuthenticationOptions) func() {
-	finalizeMode := RegisterAuthMode(tf, cfg)
-	finalizeRegistration := RegisterUserRegistration(tf, cfg)
-	RegisterLocalLogin(tf, cfg)
-	RegisterEncryptionKey(tf, cfg)
+	finalizeMode := RegisterAuthMode(tf, &cfg.Mode, auth.ModeLocal)
+	RegisterUserRegistration(tf, &cfg.AllowUserRegistration)
+	RegisterLocalLogin(tf, &cfg.LocalLogin)
+	RegisterEncryptionKey(tf, &cfg.EncryptionKey)
 	if opts.RegisterSessionLifetime {
-		RegisterSessionLifetime(tf, cfg, opts.DefaultSessionLifetime)
+		RegisterSessionLifetime(tf, &cfg.SessionLifetime, opts.DefaultSessionLifetime)
+	}
+	return finalizeMode
+}
+
+// RegisterAuthenticationOverrides registers flags that optionally override persisted authentication policy.
+// Call the returned finalizer after parsing to preserve absent overrides and explicit false values.
+func RegisterAuthenticationOverrides(tf *tinyflags.FlagSet, cfg *AuthenticationOverrides, opts AuthenticationOptions) func() {
+	finalizeMode := RegisterAuthModeOverride(tf, &cfg.ModeOverride)
+	finalizeRegistration := RegisterUserRegistrationOverride(tf, &cfg.AllowRegistrationOverride)
+	RegisterLocalLogin(tf, &cfg.LocalLogin)
+	RegisterEncryptionKey(tf, &cfg.EncryptionKey)
+	if opts.RegisterSessionLifetime {
+		RegisterSessionLifetime(tf, &cfg.SessionLifetime, opts.DefaultSessionLifetime)
 	}
 	return func() {
 		finalizeMode()
@@ -49,9 +74,21 @@ func RegisterAuthentication(tf *tinyflags.FlagSet, cfg *Authentication, opts Aut
 	}
 }
 
-// RegisterAuthMode registers the optional authentication mode override.
+// RegisterAuthMode registers a regular authentication mode flag with the supplied default.
 // Call the returned finalizer after parsing.
-func RegisterAuthMode(tf *tinyflags.FlagSet, cfg *Authentication) func() {
+func RegisterAuthMode(tf *tinyflags.FlagSet, target *auth.Mode, defaultMode auth.Mode) func() {
+	mode := tinyflags.Enum(tf, "auth-mode", defaultMode,
+		"Primary authentication mode",
+		auth.ModeNone, auth.ModeLocal, auth.ModeProxy, auth.ModeOIDC).
+		Section(SectionAuthentication).
+		Placeholder("MODE")
+
+	return func() { *target = *mode.Value() }
+}
+
+// RegisterAuthModeOverride registers an optional override for persisted authentication mode.
+// Call the returned finalizer after parsing.
+func RegisterAuthModeOverride(tf *tinyflags.FlagSet, target **auth.Mode) func() {
 	mode := tinyflags.Enum(tf, "auth-mode", auth.ModeNone,
 		"Emergency override for persisted authentication mode",
 		auth.ModeNone, auth.ModeLocal, auth.ModeProxy, auth.ModeOIDC).
@@ -61,14 +98,22 @@ func RegisterAuthMode(tf *tinyflags.FlagSet, cfg *Authentication) func() {
 	return func() {
 		if mode.Changed() {
 			selected := *mode.Value()
-			cfg.ModeOverride = &selected
+			*target = &selected
 		}
 	}
 }
 
-// RegisterUserRegistration registers the optional registration override.
+// RegisterUserRegistration registers a regular external registration flag, disabled by default.
+func RegisterUserRegistration(tf *tinyflags.FlagSet, target *bool) {
+	tf.BoolVar(target, "allow-user-registration", false,
+		"Allow automatic registration of external identities").
+		Section(SectionAuthentication).
+		Strict()
+}
+
+// RegisterUserRegistrationOverride registers an optional override for persisted registration policy.
 // Call the returned finalizer after parsing.
-func RegisterUserRegistration(tf *tinyflags.FlagSet, cfg *Authentication) func() {
+func RegisterUserRegistrationOverride(tf *tinyflags.FlagSet, target **bool) func() {
 	registrationDefault := false
 	registration := tf.BoolVar(&registrationDefault, "allow-user-registration", false,
 		"Deployment override for registration of external identities").
@@ -78,22 +123,22 @@ func RegisterUserRegistration(tf *tinyflags.FlagSet, cfg *Authentication) func()
 	return func() {
 		if registration.Changed() {
 			selected := *registration.Value()
-			cfg.AllowRegistrationOverride = &selected
+			*target = &selected
 		}
 	}
 }
 
 // RegisterLocalLogin registers the local recovery login flag.
-func RegisterLocalLogin(tf *tinyflags.FlagSet, cfg *Authentication) {
-	tf.BoolVar(&cfg.LocalLogin, "local-login", false,
+func RegisterLocalLogin(tf *tinyflags.FlagSet, target *bool) {
+	tf.BoolVar(target, "local-login", false,
 		"Enable local recovery login alongside the selected authentication mode").
 		Section(SectionAuthentication).
 		Value()
 }
 
 // RegisterEncryptionKey registers the application encryption key flag.
-func RegisterEncryptionKey(tf *tinyflags.FlagSet, cfg *Authentication) {
-	tf.StringVar(&cfg.EncryptionKey, "encryption-key", "",
+func RegisterEncryptionKey(tf *tinyflags.FlagSet, target *string) {
+	tf.StringVar(target, "encryption-key", "",
 		"Base64-encoded 32-byte application encryption key").
 		Section(SectionAuthentication).
 		OverriddenValueMaskFn(tinyflags.MaskFirstLast).
@@ -103,11 +148,11 @@ func RegisterEncryptionKey(tf *tinyflags.FlagSet, cfg *Authentication) {
 
 // RegisterSessionLifetime registers a positive session lifetime with a default.
 // A non-positive default selects 12 hours.
-func RegisterSessionLifetime(tf *tinyflags.FlagSet, cfg *Authentication, defaultLifetime time.Duration) {
+func RegisterSessionLifetime(tf *tinyflags.FlagSet, target *time.Duration, defaultLifetime time.Duration) {
 	if defaultLifetime <= 0 {
 		defaultLifetime = 12 * time.Hour
 	}
-	tf.DurationVar(&cfg.SessionLifetime, "session-lifetime", defaultLifetime,
+	tf.DurationVar(target, "session-lifetime", defaultLifetime,
 		"Authentication session lifetime").Section(SectionAuthentication).
 		Validate(func(value time.Duration) error {
 			if value <= 0 {

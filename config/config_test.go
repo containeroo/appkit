@@ -16,11 +16,11 @@ func TestComposableFlagGroups(t *testing.T) {
 	tf.SectionOrder(SectionServer, SectionDatabase, SectionAuthentication, SectionOIDC, SectionLogging)
 	var server Server
 	var database Postgres
-	var authentication Authentication
+	var authentication AuthenticationOverrides
 	var logs Logging
 	finishServer := RegisterServer(tf, &server, ServerOptions{})
 	RegisterPostgres(tf, &database, PostgresOptions{})
-	finishAuth := RegisterAuthentication(tf, &authentication, AuthenticationOptions{RegisterSessionLifetime: true})
+	finishAuth := RegisterAuthenticationOverrides(tf, &authentication, AuthenticationOptions{RegisterSessionLifetime: true})
 	finishLogs := RegisterLogging(tf, &logs)
 	if err := tf.Parse([]string{"--database-url", "postgres://local/test", "--route-prefix", "/example",
 		"--auth-mode", "proxy", "--allow-user-registration=false", "--session-lifetime", "24h", "--log-format", "text"}); err != nil {
@@ -71,8 +71,8 @@ func TestRegisterLogFormatAddsOnlyTheSharedFormatFlag(t *testing.T) {
 
 func TestUnsetOverridesRemainNil(t *testing.T) {
 	tf := NewFlagSet("example", "EXAMPLE", "test")
-	var cfg Authentication
-	finalize := RegisterAuthentication(tf, &cfg, AuthenticationOptions{})
+	var cfg AuthenticationOverrides
+	finalize := RegisterAuthenticationOverrides(tf, &cfg, AuthenticationOptions{})
 	if err := tf.Parse(nil); err != nil {
 		t.Fatal(err)
 	}
