@@ -3,7 +3,7 @@ module github.com/containeroo/appkit
 go 1.27.0
 
 require (
-	github.com/containeroo/httpkit v0.2.0
+	github.com/containeroo/httpkit v0.3.0
 	github.com/containeroo/tinyflags v0.13.0
 	github.com/coreos/go-oidc/v3 v3.21.0
 	golang.org/x/crypto v0.59.0
