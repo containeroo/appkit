@@ -1,5 +1,5 @@
-github.com/containeroo/httpkit v0.2.0 h1:fu8FCosh6yhUIxz4ZZIxf6GY7mXn2endzpincKNdVnI=
-github.com/containeroo/httpkit v0.2.0/go.mod h1:Bls6WhCGipr/1GfPq/pNNfTVyBTaKM76c6/nqR0ep+4=
+github.com/containeroo/httpkit v0.3.0 h1:Wnp4fAWVYkfFO5s90nEseVzVZwzf4m+mA2j3FBPhWqk=
+github.com/containeroo/httpkit v0.3.0/go.mod h1:Bls6WhCGipr/1GfPq/pNNfTVyBTaKM76c6/nqR0ep+4=
 github.com/containeroo/tinyflags v0.13.0 h1:F/r2Mr5FX+pAp/SIRMef8EVyfN0QXg0NBDETjyfDMe0=
 github.com/containeroo/tinyflags v0.13.0/go.mod h1:60uDGGWAChKE4VkKGpxSaFtxoJR/tRk28HdB6OvyR0Q=
 github.com/coreos/go-oidc/v3 v3.21.0 h1:wZo4Q9Pum8dYEj0eMUPrqR+kvuGkeUplbLpNCkBqoWM=
