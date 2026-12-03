@@ -54,9 +54,7 @@ type Authenticator[U any] struct {
 // Authenticate stops on operational errors and falls back only when no trusted session exists.
 func (a Authenticator[U]) Authenticate(r *http.Request) (U, error) {
 	var zero U
-	switch a.Policy.Mode {
-	case auth.ModeLocal, auth.ModeOIDC, auth.ModeProxy, auth.ModeNone:
-	default:
+	if !a.Policy.Mode.Valid() {
 		return zero, auth.ErrUnauthenticated
 	}
 	if a.Policy.LocalEnabled() || a.Policy.Mode == auth.ModeOIDC {

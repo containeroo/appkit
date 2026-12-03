@@ -10,6 +10,26 @@ import (
 )
 
 func TestBrowserPolicy(t *testing.T) {
+	t.Run("unknown mode rejects authentication before recovery", func(t *testing.T) {
+		t.Parallel()
+
+		a := Authenticator[string]{
+			Policy: Policy{
+				Mode:     auth.Mode("unknown"),
+				Recovery: true,
+			},
+			Session: func(*http.Request) (string, Origin, error) {
+				t.Fatal("unexpected session lookup")
+				return "", Origin{}, nil
+			},
+		}
+
+		_, err := a.Authenticate(httptest.NewRequest(http.MethodGet, "/", nil))
+		if !errors.Is(err, auth.ErrUnauthenticated) {
+			t.Fatalf("expected unauthenticated error, got %v", err)
+		}
+	})
+
 	t.Run("changed issuer requires another sign-in", func(t *testing.T) {
 		t.Parallel()
 		p := Policy{Mode: auth.ModeOIDC, Issuer: "new", Recovery: true}

@@ -31,6 +31,26 @@ const (
 	ModeOIDC Mode = "oidc"
 )
 
+// Valid reports whether the mode identifies a supported authentication method.
+func (m Mode) Valid() bool {
+	switch m {
+	case ModeNone, ModeLocal, ModeProxy, ModeOIDC:
+		return true
+	default:
+		return false
+	}
+}
+
+// External reports whether the mode relies on an external identity provider.
+func (m Mode) External() bool {
+	switch m {
+	case ModeOIDC, ModeProxy:
+		return true
+	default:
+		return false
+	}
+}
+
 // Authenticator resolves the application's own user type from an HTTP request.
 // Returning ErrUnauthenticated allows another authenticator to be tried.
 type Authenticator[User any] interface {
