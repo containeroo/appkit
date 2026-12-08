@@ -29,6 +29,7 @@ func TestIndependentFlags(t *testing.T) {
 		{"otel-exporter-otlp-endpoint", func(f *tinyflags.FlagSet) { RegisterOTelEndpoint(f, new(OpenTelemetry)) }},
 		{"otel-exporter-otlp-insecure", func(f *tinyflags.FlagSet) { RegisterOTelInsecure(f, new(OpenTelemetry)) }},
 		{"trusted-proxy-cidrs", func(f *tinyflags.FlagSet) { RegisterTrustedProxyCIDRs(f, new(Proxy)) }},
+		{"trusted-subject-headers", func(f *tinyflags.FlagSet) { RegisterTrustedSubjectHeaders(f, new(Proxy)) }},
 		{"trusted-username-headers", func(f *tinyflags.FlagSet) { RegisterTrustedUsernameHeaders(f, new(Proxy)) }},
 		{"trusted-email-headers", func(f *tinyflags.FlagSet) { RegisterTrustedEmailHeaders(f, new(Proxy)) }},
 		{"trusted-display-name-headers", func(f *tinyflags.FlagSet) { RegisterTrustedDisplayNameHeaders(f, new(Proxy)) }},

@@ -186,3 +186,53 @@ func TestAuthenticateErrors(t *testing.T) {
 		}
 	})
 }
+
+func TestStableProxySubject(t *testing.T) {
+	t.Parallel()
+	cfg := Defaults()
+	cfg.TrustedCIDRs = []string{"127.0.0.1/32"}
+	cfg.SubjectHeaders = []string{"X-Subject", "X-Auth-Request-Subject"}
+	provider, err := New(cfg, "proxy", func(_ context.Context, id auth.ExternalIdentity) (auth.ExternalIdentity, error) { return id, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Run("stable subject independent of mutable username", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.RemoteAddr = "127.0.0.1:1234"
+		r.Header.Set("X-Auth-Request-Subject", " stable-id ")
+		r.Header.Set("X-Auth-Request-User", "alice")
+		r.Header.Set("X-Auth-Request-Email", "alice@example.test")
+		r.Header.Set("X-Auth-Request-Name", "Alice Example")
+		r.Header.Set("X-Auth-Request-Preferred-Username", "alice")
+		id, err := provider.Authenticate(r)
+		if err != nil || id.Subject != "stable-id" || id.Username != "alice" || id.DisplayName != "Alice Example" {
+			t.Fatalf("unexpected identity: %#v %v", id, err)
+		}
+		r.Header.Set("X-Auth-Request-User", "new-alice")
+		id, err = provider.Authenticate(r)
+		if err != nil || id.Subject != "stable-id" || id.Username != "new-alice" {
+			t.Fatalf("identity changed: %#v %v", id, err)
+		}
+	})
+	t.Run("configured missing subject never falls back", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.RemoteAddr = "127.0.0.1:1234"
+		r.Header.Set("X-Auth-Request-Email", "alice@example.test")
+		r.Header.Set("X-Subject", " ")
+		if _, err := provider.Authenticate(r); !errors.Is(err, ErrMissingSubject) || !errors.Is(err, auth.ErrUnauthenticated) {
+			t.Fatalf("missing subject accepted: %v", err)
+		}
+	})
+	t.Run("untrusted peer never supplies subject", func(t *testing.T) {
+		t.Parallel()
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.RemoteAddr = "192.0.2.1:1234"
+		r.Header.Set("X-Subject", "stable-id")
+		r.Header.Set("X-Auth-Request-User", "alice")
+		if _, err := provider.Authenticate(r); !errors.Is(err, ErrUntrustedProxy) {
+			t.Fatalf("untrusted request accepted: %v", err)
+		}
+	})
+}

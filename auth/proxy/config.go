@@ -11,6 +11,8 @@ import (
 type Config struct {
 	// TrustedCIDRs contains immediate-peer networks, or a sole * for explicitly unrestricted peers.
 	TrustedCIDRs []string
+	// SubjectHeaders opt in to a required, stable provider subject.
+	SubjectHeaders []string
 	// UsernameHeaders are checked in order for an asserted username.
 	UsernameHeaders []string
 	// EmailHeaders are checked in order for an asserted email address.
@@ -26,6 +28,8 @@ type Config struct {
 type Layer struct {
 	// TrustedCIDRs overrides the immediate-peer allowlist when non-nil.
 	TrustedCIDRs *[]string
+	// SubjectHeaders overrides the required subject headers when non-nil.
+	SubjectHeaders *[]string
 	// UsernameHeaders overrides username header priority when non-nil.
 	UsernameHeaders *[]string
 	// EmailHeaders overrides email header priority when non-nil.
@@ -50,7 +54,7 @@ func Defaults() Config {
 	return Config{
 		UsernameHeaders:    []string{"X-Forwarded-User", "X-Auth-Request-User", "Remote-User"},
 		EmailHeaders:       []string{"X-Forwarded-Email", "X-Auth-Request-Email", "X-Authentik-Email"},
-		DisplayNameHeaders: []string{"X-Forwarded-Name", "X-Auth-Request-Preferred-Username", "X-Authentik-Name"},
+		DisplayNameHeaders: []string{"X-Forwarded-Name", "X-Auth-Request-Name", "X-Authentik-Name", "X-Auth-Request-Preferred-Username"},
 		GroupHeaders:       []string{"X-Forwarded-Groups", "X-Auth-Request-Groups"},
 	}
 }
@@ -79,6 +83,7 @@ func (cfg Config) Validate() error {
 		name    string
 		headers []string
 	}{
+		{"subject", cfg.SubjectHeaders},
 		{"username", cfg.UsernameHeaders},
 		{"email", cfg.EmailHeaders},
 		{"display name", cfg.DisplayNameHeaders},
@@ -107,6 +112,7 @@ func New[User any](cfg Config, issuer string, resolve Resolver[User]) (Authentic
 		Issuer:             issuer,
 		Resolve:            resolve,
 		Trust:              trust,
+		SubjectHeaders:     append([]string(nil), cfg.SubjectHeaders...),
 		UsernameHeaders:    append([]string(nil), cfg.UsernameHeaders...),
 		EmailHeaders:       append([]string(nil), cfg.EmailHeaders...),
 		DisplayNameHeaders: append([]string(nil), cfg.DisplayNameHeaders...),
@@ -122,6 +128,9 @@ func New[User any](cfg Config, issuer string, resolve Resolver[User]) (Authentic
 func (cfg *Config) apply(layer Layer) {
 	if layer.TrustedCIDRs != nil {
 		cfg.TrustedCIDRs = append([]string{}, (*layer.TrustedCIDRs)...)
+	}
+	if layer.SubjectHeaders != nil {
+		cfg.SubjectHeaders = append([]string{}, (*layer.SubjectHeaders)...)
 	}
 	if layer.UsernameHeaders != nil {
 		cfg.UsernameHeaders = append([]string{}, (*layer.UsernameHeaders)...)

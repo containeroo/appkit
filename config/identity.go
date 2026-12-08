@@ -9,6 +9,8 @@ import (
 type Proxy struct {
 	// TrustedCIDRs lists allowed immediate peers; a sole "*" explicitly trusts all peers.
 	TrustedCIDRs []string
+	// SubjectHeaders opt in to a required stable provider subject.
+	SubjectHeaders []string
 	// UsernameHeaders are the incoming username header names, in priority order.
 	UsernameHeaders []string
 	// EmailHeaders are the incoming email header names, in priority order.
@@ -36,6 +38,7 @@ type OIDC struct {
 // RegisterProxy registers trusted-proxy identity header overrides.
 func RegisterProxy(tf *tinyflags.FlagSet, cfg *Proxy) {
 	RegisterTrustedProxyCIDRs(tf, cfg)
+	RegisterTrustedSubjectHeaders(tf, cfg)
 	RegisterTrustedUsernameHeaders(tf, cfg)
 	RegisterTrustedEmailHeaders(tf, cfg)
 	RegisterTrustedDisplayNameHeaders(tf, cfg)
@@ -48,6 +51,22 @@ func RegisterTrustedProxyCIDRs(tf *tinyflags.FlagSet, cfg *Proxy) {
 		"Trusted ingress peer CIDRs, or * to explicitly trust every peer (unsafe without ingress isolation)").
 		Placeholder("CIDR...").
 		Section(SectionProxy).
+		Value()
+}
+
+// RegisterTrustedSubjectHeaders registers the opt-in stable identity headers.
+func RegisterTrustedSubjectHeaders(tf *tinyflags.FlagSet, cfg *Proxy) {
+	tf.StringSliceVar(&cfg.SubjectHeaders, "trusted-subject-headers", nil,
+		"Trusted-proxy stable subject headers (required when configured)").
+		Placeholder("SUBJECT-HEADER...").
+		Section(SectionProxy).
+		AllowEmpty().
+		FinalizeAll(func(headers []string) ([]string, error) {
+			if len(headers) == 1 && headers[0] == "" {
+				return nil, nil
+			}
+			return headers, nil
+		}).
 		Value()
 }
 
@@ -106,6 +125,9 @@ func (cfg Proxy) DeploymentOverrides(overrides tinyflags.Overrides) proxy.Layer 
 	var layer proxy.Layer
 	if _, ok := values["trusted-proxy-cidrs"]; ok {
 		layer.TrustedCIDRs = copyHeaders(cfg.TrustedCIDRs)
+	}
+	if _, ok := values["trusted-subject-headers"]; ok {
+		layer.SubjectHeaders = copyHeaders(cfg.SubjectHeaders)
 	}
 	if _, ok := values["trusted-username-headers"]; ok {
 		layer.UsernameHeaders = copyHeaders(cfg.UsernameHeaders)

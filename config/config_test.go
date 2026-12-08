@@ -139,3 +139,76 @@ func TestIdentityFlagsExcludeAuthorization(t *testing.T) {
 		t.Fatal("identity group extraction flags are missing")
 	}
 }
+
+func TestSubjectHeaderDeploymentOverrides(t *testing.T) {
+	t.Run("opt in from environment", func(t *testing.T) {
+		t.Setenv("EXAMPLE__TRUSTED_SUBJECT_HEADERS", "X-Auth-Request-Subject")
+		flags := NewFlagSet("example", "EXAMPLE", "test")
+		var cfg Proxy
+		RegisterProxy(flags, &cfg)
+		if err := flags.Parse(nil); err != nil {
+			t.Fatal(err)
+		}
+		layer := cfg.DeploymentOverrides(flags.Overrides())
+		if layer.SubjectHeaders == nil || !reflect.DeepEqual(*layer.SubjectHeaders, []string{"X-Auth-Request-Subject"}) {
+			t.Fatalf("subject override lost: %#v", layer)
+		}
+	})
+	t.Run("explicit empty clears inherited subject", func(t *testing.T) {
+		t.Setenv("EXAMPLE__TRUSTED_SUBJECT_HEADERS", "X-Environment-Subject")
+		flags := NewFlagSet("example", "EXAMPLE", "test")
+		var cfg Proxy
+		RegisterProxy(flags, &cfg)
+		if err := flags.Parse([]string{"--trusted-subject-headers="}); err != nil {
+			t.Fatal(err)
+		}
+		layer := cfg.DeploymentOverrides(flags.Overrides())
+		if layer.SubjectHeaders == nil || len(*layer.SubjectHeaders) != 0 {
+			t.Fatalf("empty override lost: %#v", layer)
+		}
+		persisted := []string{"X-Persisted-Subject"}
+		trustedCIDRs := []string{"127.0.0.1/32"}
+		resolved, err := proxy.Resolve(proxy.Options{
+			Persisted: proxy.Layer{
+				TrustedCIDRs:   &trustedCIDRs,
+				SubjectHeaders: &persisted,
+			},
+			Overrides: layer,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(resolved.SubjectHeaders) != 0 {
+			t.Fatalf("inherited subject was not cleared: %v", resolved.SubjectHeaders)
+		}
+	})
+
+	t.Run("unset subject inherits persisted headers", func(t *testing.T) {
+		t.Setenv("EXAMPLE__TRUSTED_SUBJECT_HEADERS", "")
+		flags := NewFlagSet("example", "EXAMPLE", "test")
+		var cfg Proxy
+		RegisterProxy(flags, &cfg)
+		if err := flags.Parse(nil); err != nil {
+			t.Fatal(err)
+		}
+		layer := cfg.DeploymentOverrides(flags.Overrides())
+		if layer.SubjectHeaders != nil {
+			t.Fatal("unset subject became an override")
+		}
+		persisted := []string{"X-Persisted-Subject"}
+		trustedCIDRs := []string{"127.0.0.1/32"}
+		resolved, err := proxy.Resolve(proxy.Options{
+			Persisted: proxy.Layer{
+				TrustedCIDRs:   &trustedCIDRs,
+				SubjectHeaders: &persisted,
+			},
+			Overrides: layer,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(resolved.SubjectHeaders, persisted) {
+			t.Fatalf("persisted subject headers lost: %v", resolved.SubjectHeaders)
+		}
+	})
+}

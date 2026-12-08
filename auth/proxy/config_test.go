@@ -162,3 +162,34 @@ func TestNewRejectsMissingIdentityResolver(t *testing.T) {
 		t.Fatal("empty issuer accepted")
 	}
 }
+
+func TestStableSubjectConfiguration(t *testing.T) {
+	t.Parallel()
+	cidrs := []string{"*"}
+	subjects := []string{"X-Auth-Request-Subject"}
+	t.Run("defaults leave subject opt-in", func(t *testing.T) {
+		t.Parallel()
+		if len(Defaults().SubjectHeaders) != 0 {
+			t.Fatal("stable subject enabled by default")
+		}
+	})
+	t.Run("persisted subject and explicit clear", func(t *testing.T) {
+		t.Parallel()
+		cfg, err := Resolve(Options{Persisted: Layer{SubjectHeaders: &subjects}, Overrides: Layer{TrustedCIDRs: &cidrs}})
+		if err != nil || !reflect.DeepEqual(cfg.SubjectHeaders, subjects) {
+			t.Fatalf("subject not inherited: %#v %v", cfg, err)
+		}
+		empty := []string{}
+		cfg, err = Resolve(Options{Persisted: Layer{SubjectHeaders: &subjects}, Overrides: Layer{TrustedCIDRs: &cidrs, SubjectHeaders: &empty}})
+		if err != nil || len(cfg.SubjectHeaders) != 0 {
+			t.Fatalf("subject not cleared: %#v %v", cfg, err)
+		}
+	})
+	t.Run("invalid header rejected", func(t *testing.T) {
+		t.Parallel()
+		invalid := []string{"X Bad"}
+		if _, err := Resolve(Options{Overrides: Layer{TrustedCIDRs: &cidrs, SubjectHeaders: &invalid}}); err == nil {
+			t.Fatal("invalid subject header accepted")
+		}
+	})
+}

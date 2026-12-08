@@ -15,6 +15,8 @@ import (
 var (
 	// ErrUntrustedProxy indicates that the immediate peer failed the trust check.
 	ErrUntrustedProxy = fmt.Errorf("untrusted proxy: %w", auth.ErrUnauthenticated)
+	// ErrMissingSubject indicates that an explicitly configured subject is absent.
+	ErrMissingSubject = fmt.Errorf("missing proxy subject: %w", auth.ErrUnauthenticated)
 	// ErrMissingIdentity indicates that no configured username or email header supplied an identity.
 	ErrMissingIdentity = fmt.Errorf("missing proxy identity: %w", auth.ErrUnauthenticated)
 )
@@ -32,6 +34,8 @@ type Authenticator[User any] struct {
 	Trust TrustFunc
 	// Resolve maps the external identity into a local user.
 	Resolve Resolver[User]
+	// SubjectHeaders opt in to a required stable identity, independently of the username.
+	SubjectHeaders []string
 	// UsernameHeaders are tried in order until a nonempty value is found.
 	UsernameHeaders []string
 	// EmailHeaders are optional email-identity header names.
@@ -72,8 +76,15 @@ func (a Authenticator[User]) Authenticate(r *http.Request) (User, error) {
 	if username == "" {
 		return zero, ErrMissingIdentity
 	}
+	subject := firstHeader(r, a.SubjectHeaders)
+	if len(a.SubjectHeaders) != 0 && subject == "" {
+		return zero, ErrMissingSubject
+	}
+	if subject == "" {
+		subject = username
+	}
 	identity := auth.ExternalIdentity{
-		Issuer: a.Issuer, Subject: username, Username: username,
+		Issuer: a.Issuer, Subject: subject, Username: username,
 		Email: email, DisplayName: firstHeader(r, a.DisplayNameHeaders),
 		Groups: firstGroups(r, a.GroupHeaders),
 	}
