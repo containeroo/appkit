@@ -11,7 +11,7 @@ import (
 
 // Setup provisions a deployment's first administrator.
 type Setup[U any] struct {
-	// TokenDigest requires a matching non-empty bootstrap token when configured.
+	// TokenDigest requires a matching non-empty bootstrap token when configured; the application sets its length policy.
 	TokenDigest *[sha256.Size]byte
 	// Validate enforces the application's username and password policy.
 	Validate func(string, string) error

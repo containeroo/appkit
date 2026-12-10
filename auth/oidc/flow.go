@@ -31,7 +31,7 @@ type Config struct {
 	ClientID string
 	// ClientSecret authenticates this client at the token endpoint.
 	ClientSecret string
-	// StateSecret signs transient login state; must be at least 32 bytes.
+	// StateSecret signs transient login state using at least 32 literal bytes (generate with openssl rand -hex 32).
 	StateSecret string
 	// CallbackURL is the externally reachable HTTPS (or local development HTTP) callback URL.
 	CallbackURL string

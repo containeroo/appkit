@@ -7,25 +7,25 @@ app := http.NewServeMux()
 app.HandleFunc("GET /", home)
 
 management := httpserver.NewManagement(httpserver.ManagementRoutes{
-	Health:    http.HandlerFunc(health),
-	Readiness: http.HandlerFunc(readiness),
-	Metrics:   prometheusHandler,
+    Health:    http.HandlerFunc(health),
+    Readiness: http.HandlerFunc(readiness),
+    Metrics:   prometheusHandler,
 })
 
 handlers := httpserver.New(httpserver.Config{
-	Application: app,
-	Management:  management,
-	RoutePrefix:  cfg.Server.RoutePrefix,
+    Application: app,
+    Management:  management,
+    RoutePrefix:  cfg.Server.RoutePrefix,
 })
 if err := httpserver.Run(
-	ctx,
-	cfg.Server.ListenAddress,
-	cfg.Server.ManagementListenAddress,
-	handlers,
-	logger.With("server", "application"),
-	logger.With("server", "management"),
+    ctx,
+    cfg.Server.ListenAddress,
+    cfg.Server.ManagementListenAddress,
+    handlers,
+    logger.With("server", "application"),
+    logger.With("server", "management"),
 ); err != nil {
-	return err
+    return err
 }
 ```
 

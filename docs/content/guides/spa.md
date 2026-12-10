@@ -7,12 +7,12 @@
 var assets embed.FS
 
 frontend := web.SPA{
-	Assets:   assets,
-	Index:    "dist/index.html",
-	BasePath: "/app",
-	TemplateData: map[string]any{
-		"APIBaseURL": "/app/api",
-	},
+    Assets:   assets,
+    Index:    "dist/index.html",
+    BasePath: "/app",
+    TemplateData: map[string]any{
+        "APIBaseURL": "/app/api",
+    },
 }
 
 mux.Handle("/app/", http.StripPrefix("/app", frontend.Handler()))

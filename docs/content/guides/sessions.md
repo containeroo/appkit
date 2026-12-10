@@ -1,23 +1,23 @@
 # Sessions
 
-`auth/session` creates opaque, random browser tokens. Your database stores only a purpose-separated hash, never the raw bearer token.
+`auth/session` creates opaque, random browser tokens from 32 random bytes, encoded as 43 unpadded Base64URL characters. Scoped tokens prepend a Base64URL scope and a dot, so their total length varies. Tokens are generated automatically, not configured by operators. Your database stores only a purpose-separated SHA-256 hash (64 hexadecimal characters), never the raw bearer token.
 
 ```go
 manager := session.Manager[User]{
-	Store:    users,
-	Lifetime: 12 * time.Hour,
-	Purpose:  "browser-session",
+    Store:    users,
+    Lifetime: 12 * time.Hour,
+    Purpose:  "browser-session",
 }
 
 token, err := manager.Start(ctx, user)
 if err != nil {
-	return err
+    return err
 }
 cookie := (session.CookieConfig{
-	Name:     "session",
-	Path:     "/",
-	Lifetime: 12 * time.Hour,
-	Secure:   true,
+    Name:     "session",
+    Path:     "/",
+    Lifetime: 12 * time.Hour,
+    Secure:   true,
 }).Cookie(token, false)
 http.SetCookie(w, cookie)
 ```

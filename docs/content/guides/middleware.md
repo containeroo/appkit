@@ -8,11 +8,11 @@ Pass a failure strategy and one or more authenticators to `Require`.
 
 ```go
 protected := httpauth.Require(
-	httpauth.RedirectFailure("/login"),
-	session.Authenticator[User]{
-		Manager:    sessions,
-		CookieName: "session",
-	},
+    httpauth.RedirectFailure("/login"),
+    session.Authenticator[User]{
+        Manager:    sessions,
+        CookieName: "session",
+    },
 )(dashboard)
 ```
 
@@ -24,12 +24,12 @@ Use `httpauth.JSONFailure` for APIs. `RedirectFailure` accepts only a local logi
 
 ```go
 func dashboard(w http.ResponseWriter, r *http.Request) {
-	user, ok := httpauth.CurrentUser[User](r)
-	if !ok {
-		http.Error(w, "missing authenticated user", http.StatusInternalServerError)
-		return
-	}
-	_ = user
+    user, ok := httpauth.CurrentUser[User](r)
+    if !ok {
+        http.Error(w, "missing authenticated user", http.StatusInternalServerError)
+        return
+    }
+    _ = user
 }
 ```
 
@@ -39,14 +39,14 @@ func dashboard(w http.ResponseWriter, r *http.Request) {
 
 ```go
 adminOnly := httpauth.AuthorizeWithError(
-	func(r *http.Request, user User) (bool, error) {
-		return permissions.CanAdmin(r.Context(), user.ID)
-	},
-	httpauth.JSONFailure,
-	func(w http.ResponseWriter, _ *http.Request, err error) {
-		logger.Error("authorize request", "error", err)
-		http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
-	},
+    func(r *http.Request, user User) (bool, error) {
+        return permissions.CanAdmin(r.Context(), user.ID)
+    },
+    httpauth.JSONFailure,
+    func(w http.ResponseWriter, _ *http.Request, err error) {
+        logger.Error("authorize request", "error", err)
+        http.Error(w, "authorization unavailable", http.StatusServiceUnavailable)
+    },
 )
 ```
 

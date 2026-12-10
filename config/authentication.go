@@ -139,7 +139,7 @@ func RegisterLocalLogin(tf *tinyflags.FlagSet, target *bool) {
 // RegisterEncryptionKey registers the application encryption key flag.
 func RegisterEncryptionKey(tf *tinyflags.FlagSet, target *string) {
 	tf.StringVar(target, "encryption-key", "",
-		"Base64-encoded 32-byte application encryption key").
+		"Application encryption key (Base64, exactly 32 decoded bytes; generate with openssl rand -base64 32)").
 		Section(SectionAuthentication).
 		OverriddenValueMaskFn(tinyflags.MaskFirstLast).
 		Validate(secrets.ValidateKey).

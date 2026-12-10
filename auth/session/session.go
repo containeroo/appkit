@@ -61,7 +61,7 @@ func TokenHash(purpose, token string) string {
 	return hex.EncodeToString(digest[:])
 }
 
-// Start creates a cryptographically random token and persists only its hash.
+// Start creates a 43-character unpadded Base64URL token from 32 random bytes and persists only its hash.
 func (m Manager[User]) Start(ctx context.Context, user User) (string, error) {
 	return m.StartScoped(ctx, user, "")
 }

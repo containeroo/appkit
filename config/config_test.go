@@ -140,6 +140,25 @@ func TestIdentityFlagsExcludeAuthorization(t *testing.T) {
 	}
 }
 
+func TestCredentialFlagHelp(t *testing.T) {
+	t.Parallel()
+
+	flags := NewFlagSet("example", "EXAMPLE", "test")
+	RegisterOIDC(flags, new(OIDC))
+	RegisterEncryptionKey(flags, new(string))
+
+	err := flags.Parse([]string{"--help"})
+	if err == nil {
+		t.Fatal("expected help output")
+	}
+	help := strings.Join(strings.Fields(err.Error()), " ")
+	for _, expected := range []string{"at least 32 bytes", "openssl rand -hex 32", "exactly 32 decoded bytes", "openssl rand -base64 32", "provided by the identity provider"} {
+		if !strings.Contains(help, expected) {
+			t.Errorf("missing credential guidance: %q", expected)
+		}
+	}
+}
+
 func TestSubjectHeaderDeploymentOverrides(t *testing.T) {
 	t.Run("opt in from environment", func(t *testing.T) {
 		t.Setenv("EXAMPLE__TRUSTED_SUBJECT_HEADERS", "X-Auth-Request-Subject")

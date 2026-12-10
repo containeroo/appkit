@@ -9,7 +9,7 @@ import (
 )
 
 // HashPassword hashes a password with bcrypt, using its default work factor.
-// Applications must enforce their own password and account policies before calling it.
+// Passwords must contain 1–72 bytes; applications must enforce their own minimum strength and account policies.
 func HashPassword(password string) (string, error) {
 	if password == "" {
 		return "", errors.New("password is empty")

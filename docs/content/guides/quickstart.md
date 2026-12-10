@@ -16,7 +16,7 @@ var loggingConfig config.Logging
 finishLogging := config.RegisterLogging(flags, &loggingConfig)
 
 if err := flags.Parse(os.Args[1:]); err != nil {
-	return err
+    return err
 }
 finishServer()
 finishLogging()
@@ -44,18 +44,18 @@ Use the resolved server configuration and a structured logger. `httpserver.Run` 
 ```go
 logger := logging.Setup(loggingConfig.Format, loggingConfig.Debug, os.Stderr)
 handlers := httpserver.New(httpserver.Config{
-	Application: app,
-	Management:  management,
-	RoutePrefix:  server.RoutePrefix,
+    Application: app,
+    Management:  management,
+    RoutePrefix:  server.RoutePrefix,
 })
 
 return httpserver.Run(
-	ctx,
-	server.ListenAddress,
-	server.ManagementListenAddress,
-	handlers,
-	logger.With("server", "application"),
-	logger.With("server", "management"),
+    ctx,
+    server.ListenAddress,
+    server.ManagementListenAddress,
+    handlers,
+    logger.With("server", "application"),
+    logger.With("server", "management"),
 )
 ```
 
