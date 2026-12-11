@@ -7,7 +7,7 @@
 DEV_TOOLS_VERSION ?= v0.9.0
 
 # renovate: datasource=github-releases depName=kumbuka-me/cli
-KUMBUKA_CLI_VERSION ?= v0.21.2
+KUMBUKA_CLI_VERSION ?= v0.22.2
 
 ## Documentation
 DOCS_DIR := docs
