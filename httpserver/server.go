@@ -4,6 +4,7 @@ package httpserver
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -47,7 +48,9 @@ func New(config Config) Handlers {
 	return handlers
 }
 
-// Run serves application and optionally management traffic until shutdown or a listener fails.
+// Run serves the configured application and management listeners until shutdown or a listener fails.
+// At least one address is required. An empty management address disables management;
+// management-only mode requires an empty application address and a nil application handler.
 func Run(
 	ctx context.Context,
 	applicationAddress string,
@@ -56,37 +59,45 @@ func Run(
 	appLogger *slog.Logger,
 	mgmtLogger *slog.Logger,
 ) error {
-	if applicationAddress == "" {
-		return errors.New("application listen address is required")
+	if applicationAddress == "" && managementAddress == "" {
+		return errors.New("at least one HTTP listener is required")
 	}
-	if handlers.Application == nil {
-		return errors.New("application handler is required")
-	}
-	if appLogger == nil {
-		return errors.New("application logger is required")
+	if applicationAddress == "" && handlers.Application != nil {
+		return errors.New("application listen address is required when application handler is configured")
 	}
 
-	listeners := []kitserver.Listener{{
-		Address: applicationAddress,
-		Handler: handlers.Application,
-		Logger:  appLogger,
-		Options: []grace.Option{grace.WithMaxHeaderValueCount(100)},
-	}}
-
+	var listeners []kitserver.Listener
+	if applicationAddress != "" {
+		listener, err := newListener("application", applicationAddress, handlers.Application, appLogger)
+		if err != nil {
+			return err
+		}
+		listeners = append(listeners, listener)
+	}
 	if managementAddress != "" {
-		if handlers.Management == nil {
-			return errors.New("management handler is required when management listener is configured")
+		listener, err := newListener("management", managementAddress, handlers.Management, mgmtLogger)
+		if err != nil {
+			return err
 		}
-		if mgmtLogger == nil {
-			return errors.New("management logger is required when management listener is configured")
-		}
-		listeners = append(listeners, kitserver.Listener{
-			Address: managementAddress,
-			Handler: handlers.Management,
-			Logger:  mgmtLogger,
-			Options: []grace.Option{grace.WithMaxHeaderValueCount(100)},
-		})
+		listeners = append(listeners, listener)
 	}
 
 	return kitserver.Run(ctx, listeners...)
+}
+
+// newListener validates one enabled listener and applies the shared HTTP server options.
+func newListener(name, address string, handler http.Handler, logger *slog.Logger) (kitserver.Listener, error) {
+	if handler == nil {
+		return kitserver.Listener{}, fmt.Errorf("%s handler is required", name)
+	}
+	if logger == nil {
+		return kitserver.Listener{}, fmt.Errorf("%s logger is required", name)
+	}
+
+	return kitserver.Listener{
+		Address: address,
+		Handler: handler,
+		Logger:  logger,
+		Options: []grace.Option{grace.WithMaxHeaderValueCount(100)},
+	}, nil
 }
