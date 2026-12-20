@@ -28,9 +28,9 @@ type OIDC struct {
 	// ClientID is the optional client ID override.
 	ClientID string
 	// ClientSecret is the provider-issued OIDC client secret; its format and length depend on the provider.
-	ClientSecret string
+	ClientSecret tinyflags.Secret
 	// SessionSecret protects temporary login state (at least 32 bytes when used) and may be reused by application-managed sessions.
-	SessionSecret string
+	SessionSecret tinyflags.Secret
 	// GroupClaim is the optional external groups claim.
 	GroupClaim string
 }
@@ -176,7 +176,7 @@ func RegisterOIDCClientID(tf *tinyflags.FlagSet, cfg *OIDC) {
 
 // RegisterOIDCClientSecret registers the OIDC client secret flag.
 func RegisterOIDCClientSecret(tf *tinyflags.FlagSet, cfg *OIDC) {
-	tf.StringVar(&cfg.ClientSecret, "oidc-client-secret", "", "OpenID Connect client secret (provided by the identity provider)").
+	tf.SecretVar(&cfg.ClientSecret, "oidc-client-secret", tinyflags.Secret{}, "OpenID Connect client secret (provided by the identity provider)").
 		Section(SectionOIDC).
 		OverriddenValueMaskFn(tinyflags.MaskFirstLast).
 		Value()
@@ -184,7 +184,7 @@ func RegisterOIDCClientSecret(tf *tinyflags.FlagSet, cfg *OIDC) {
 
 // RegisterOIDCSessionSecret registers the OIDC session secret flag.
 func RegisterOIDCSessionSecret(tf *tinyflags.FlagSet, cfg *OIDC) {
-	tf.StringVar(&cfg.SessionSecret, "oidc-session-secret", "", "OIDC login state secret (at least 32 bytes when used; generate with openssl rand -hex 32)").
+	tf.SecretVar(&cfg.SessionSecret, "oidc-session-secret", tinyflags.Secret{}, "OIDC login state secret (at least 32 bytes when used; generate with openssl rand -hex 32)").
 		Section(SectionOIDC).
 		OverriddenValueMaskFn(tinyflags.MaskFirstLast).
 		Validate(tinyflags.

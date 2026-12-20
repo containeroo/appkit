@@ -117,6 +117,8 @@ Bootstrap tokens belong to the consuming application: `local.Setup` verifies the
 
 ## Secrets and logs
 
+`Postgres.URL`, `OIDC.ClientSecret`, `OIDC.SessionSecret`, and `EncryptionKey` on both authentication structs now use `tinyflags.Secret`. Pass a `*tinyflags.Secret` to `RegisterEncryptionKey`. Use `IsZero()` to check for an empty value and `tinyflags.NewSecret(value)` to set one in Go. Formatting redacts the value. Call `Reveal()` only where a consumer needs plaintext, such as `sql.Open("pgx", database.URL.Reveal())`.
+
 Treat deployment configuration as sensitive. The authentication group validates the base64 application encryption key and masks it in help and override output. Use JSON logs in production when they are sent to a log collector; use text logs for local development and direct terminal inspection.
 
 Configuration is deployment input, not an authorization system. Do not expose management endpoints, database settings, or identity-header configuration through public application routes.

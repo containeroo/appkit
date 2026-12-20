@@ -111,6 +111,9 @@ func TestIndependentFlagsCompose(t *testing.T) {
 	var telemetry OpenTelemetry
 	RegisterDatabaseURL(flags, &database, PostgresOptions{})
 	RegisterOIDCClientSecret(flags, &identity)
+	RegisterOIDCSessionSecret(flags, &identity)
+	session := strings.Repeat("private-state", 3)
+	t.Setenv("TEST__OIDC_SESSION_SECRET", session)
 	RegisterTrustedEmailHeaders(flags, &proxy)
 	RegisterOTelEndpoint(flags, &telemetry)
 	RegisterOTelInsecure(flags, &telemetry)
@@ -130,8 +133,15 @@ func TestIndependentFlagsCompose(t *testing.T) {
 	if layer.EmailHeaders == nil || len(*layer.EmailHeaders) != 1 || (*layer.EmailHeaders)[0] != "X-User-Email" {
 		t.Fatalf("environment override not retained: %+v", layer)
 	}
-	values := fmt.Sprint(flags.Overrides().Values())
-	if strings.Contains(values, "password") || strings.Contains(values, "very-private-secret") {
-		t.Fatal("sensitive overrides were not masked")
+	if identity.SessionSecret.Reveal() != session || identity.ClientSecret.Reveal() != "very-private-secret" {
+		t.Fatal("OIDC credentials were lost")
+	}
+	if database.URL.Reveal() != "postgres://user:password@localhost/database" {
+		t.Fatal("database credentials were lost")
+	}
+
+	values := fmt.Sprint(database, identity, flags.Overrides().Values())
+	if strings.Contains(values, session) || strings.Contains(values, "password") || strings.Contains(values, "very-private-secret") {
+		t.Fatal("configuration or overrides exposed credentials")
 	}
 }

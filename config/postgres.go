@@ -5,7 +5,7 @@ import "github.com/containeroo/tinyflags"
 // Postgres holds application PostgreSQL deployment settings.
 type Postgres struct {
 	// URL is the database DSN; secrets must not be printed in plaintext.
-	URL string
+	URL tinyflags.Secret
 	// MaxConns is the maximum connection count; zero uses driver defaults.
 	MaxConns int32
 	// MinIdleConns is the idle connection minimum; zero uses driver defaults.
@@ -27,7 +27,7 @@ func RegisterPostgres(tf *tinyflags.FlagSet, cfg *Postgres, opts PostgresOptions
 
 // RegisterDatabaseURL adds the PostgreSQL connection URL flag.
 func RegisterDatabaseURL(tf *tinyflags.FlagSet, cfg *Postgres, opts PostgresOptions) {
-	url := tf.StringVar(&cfg.URL, "database-url", "", "PostgreSQL connection URL").
+	url := tf.SecretVar(&cfg.URL, "database-url", tinyflags.Secret{}, "PostgreSQL connection URL").
 		Section(SectionDatabase).
 		Placeholder("URL").
 		OverriddenValueMaskFn(tinyflags.MaskPostgresURL)

@@ -9,6 +9,7 @@ import (
 	"github.com/containeroo/appkit/auth"
 	"github.com/containeroo/appkit/auth/proxy"
 	"github.com/containeroo/appkit/logging"
+	"github.com/containeroo/tinyflags"
 )
 
 func TestComposableFlagGroups(t *testing.T) {
@@ -35,7 +36,7 @@ func TestComposableFlagGroups(t *testing.T) {
 	if !strings.Contains(server.ListenAddress, ":8080") {
 		t.Errorf("listen: %q", server.ListenAddress)
 	}
-	if database.URL != "postgres://local/test" {
+	if database.URL.Reveal() != "postgres://local/test" {
 		t.Errorf("db URL: %q", database.URL)
 	}
 	if authentication.ModeOverride == nil || *authentication.ModeOverride != auth.ModeProxy {
@@ -145,7 +146,7 @@ func TestCredentialFlagHelp(t *testing.T) {
 
 	flags := NewFlagSet("example", "EXAMPLE", "test")
 	RegisterOIDC(flags, new(OIDC))
-	RegisterEncryptionKey(flags, new(string))
+	RegisterEncryptionKey(flags, new(tinyflags.Secret))
 
 	err := flags.Parse([]string{"--help"})
 	if err == nil {

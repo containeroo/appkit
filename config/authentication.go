@@ -18,7 +18,7 @@ type Authentication struct {
 	// LocalLogin allows local recovery login alongside the selected mode.
 	LocalLogin bool
 	// EncryptionKey is a deployment key for application secrets.
-	EncryptionKey string
+	EncryptionKey tinyflags.Secret
 	// SessionLifetime is the optional session duration selected by the application.
 	SessionLifetime time.Duration
 }
@@ -32,7 +32,7 @@ type AuthenticationOverrides struct {
 	// LocalLogin allows local recovery login alongside the selected mode.
 	LocalLogin bool
 	// EncryptionKey is a deployment key for application secrets.
-	EncryptionKey string
+	EncryptionKey tinyflags.Secret
 	// SessionLifetime is the optional session duration selected by the application.
 	SessionLifetime time.Duration
 }
@@ -137,8 +137,8 @@ func RegisterLocalLogin(tf *tinyflags.FlagSet, target *bool) {
 }
 
 // RegisterEncryptionKey registers the application encryption key flag.
-func RegisterEncryptionKey(tf *tinyflags.FlagSet, target *string) {
-	tf.StringVar(target, "encryption-key", "",
+func RegisterEncryptionKey(tf *tinyflags.FlagSet, target *tinyflags.Secret) {
+	tf.SecretVar(target, "encryption-key", tinyflags.Secret{},
 		"Application encryption key (Base64, exactly 32 decoded bytes; generate with openssl rand -base64 32)").
 		Section(SectionAuthentication).
 		OverriddenValueMaskFn(tinyflags.MaskFirstLast).

@@ -80,7 +80,8 @@ func TestIndependentEncryptionKey(t *testing.T) {
 	if err := flags.Parse([]string{"--encryption-key", key}); err != nil {
 		t.Fatal(err)
 	}
-	if cfg.EncryptionKey != key || strings.Contains(fmt.Sprint(flags.Overrides().Values()), key) {
+	output := fmt.Sprint(cfg, flags.Overrides().Values())
+	if cfg.EncryptionKey.Reveal() != key || strings.Contains(output, key) {
 		t.Fatal("encryption key was lost or exposed")
 	}
 	invalid := NewFlagSet("example", "EXAMPLE", "test")
