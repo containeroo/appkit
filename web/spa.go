@@ -10,6 +10,8 @@ import (
 	"strings"
 	"text/template"
 	"time"
+
+	"github.com/containeroo/httpkit/middleware"
 )
 
 const (
@@ -75,12 +77,7 @@ func (s SPA) Handler() http.Handler {
 		modified = info.ModTime()
 	}
 
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			w.Header().Set("Allow", "GET, HEAD")
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/")
 		trailingSlash := strings.HasSuffix(name, "/")
 		lookupName := strings.TrimSuffix(name, "/")
@@ -119,6 +116,8 @@ func (s SPA) Handler() http.Handler {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		http.ServeContent(w, r, indexName, modified, bytes.NewReader(rendered.Bytes()))
 	})
+
+	return middleware.Methods(handler, http.MethodGet, http.MethodHead)
 }
 
 // spaFailure constructs the handler returned when SPA startup configuration is invalid.

@@ -81,6 +81,14 @@ func TestSPAHeadAndMethods(t *testing.T) {
 		if response.Code != tc.want {
 			t.Errorf("%s %s: status = %d, want %d", tc.method, tc.path, response.Code, tc.want)
 		}
+		if tc.want == http.StatusMethodNotAllowed {
+			if got := response.Header().Get("Allow"); got != "GET, HEAD" {
+				t.Errorf("%s %s: Allow = %q, want GET, HEAD", tc.method, tc.path, got)
+			}
+			if got := response.Body.String(); got != "Method not allowed\n" {
+				t.Errorf("%s %s: unexpected response %q", tc.method, tc.path, got)
+			}
+		}
 		if tc.method == http.MethodHead && response.Body.Len() != 0 {
 			t.Errorf("HEAD %s unexpectedly wrote %q", tc.path, response.Body.String())
 		}
